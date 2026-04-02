@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>幸运轮盘 · 安卓原生版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #F5F7FB;
+            font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .card {
+            max-width: 560px;
+            width: 100%;
+            background: #FFFFFF;
+            border-radius: 32px;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        .header {
+            padding: 28px 24px 16px;
+            text-align: center;
+            border-bottom: 1px solid #EEF2F6;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #1E2A3E, #2C3E50);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sub {
+            font-size: 0.75rem;
+            color: #5F7F9E;
+            background: #EFF3F8;
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 40px;
+            margin-top: 10px;
+        }
+        .mode-indicator {
+            background: #F8FAFE;
+            border-radius: 48px;
+            padding: 8px 16px;
+            margin: 12px 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            border: 1px solid #E9EDF2;
+        }
+        .mode-badge {
+            background: #EFF3FC;
+            color: #1E2F4E;
+            padding: 6px 14px;
+            border-radius: 32px;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+        .switch-mode-btn {
+            background: transparent;
+            border: 1px solid #CFDDEB;
+            padding: 6px 14px;
+            border-radius: 32px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #2C5F8A;
+            cursor: pointer;
+        }
+        .switch-mode-btn:active {
+            background: #E9F0F8;
+            transform: scale(0.96);
+        }
+        .slot-machine {
+            padding: 20px;
+        }
+        .display-window {
+            background: #F0F4FA;
+            border-radius: 40px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid #E2E8F0;
+        }
+        .display-window:active {
+            transform: scale(0.98);
+            background: #E9EEF5;
+        }
+        .rolling-number {
+            font-size: 7rem;
+            font-weight: 800;
+            font-family: 'Roboto Mono', monospace;
+            background: linear-gradient(145deg, #1F3A5F, #0D2C45);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 6px;
+            line-height: 1.1;
+        }
+        .rolling-number.roll-effect {
+            animation: androidPulse 0.08s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        @keyframes androidPulse {
+            0% { text-shadow: 0 0 0px #FFB74D; transform: scale(1); }
+            100% { text-shadow: 0 0 8px #FFB74D; transform: scale(1.02); }
+        }
+        .name-area {
+            margin-top: 20px;
+            text-align: center;
+            background: #FFFFFF;
+            border-radius: 28px;
+            padding: 12px;
+            border: 1px solid #EEF2F8;
+        }
+        .name-label {
+            font-size: 0.7rem;
+            letter-spacing: 1.2px;
+            color: #7E95B0;
+            text-transform: uppercase;
+        }
+        .selected-name {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #1C3A5C;
+            word-break: break-word;
+            margin-top: 6px;
+        }
+        .control-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 0 24px 24px;
+        }
+        .status-badge {
+            background: #F2F6FC;
+            border-radius: 60px;
+            padding: 8px 24px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #2C3E58;
+            border: 1px solid #E2E8F0;
+        }
+        .status-led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #2E7D32;
+            transition: 0.2s;
+        }
+        .status-led.paused {
+            background-color: #E67E22;
+        }
+        .main-action-btn {
+            background: #1976D2;
+            border: none;
+            width: 100%;
+            max-width: 260px;
+            padding: 14px 20px;
+            border-radius: 48px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(25, 118, 210, 0.3);
+        }
+        .main-action-btn:active {
+            transform: scale(0.96);
+        }
+        .stats-btn {
+            background: transparent;
+            border: 1px solid #CFDDEB;
+            padding: 10px 24px;
+            border-radius: 48px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #2C5F8A;
+            cursor: pointer;
+        }
+        .stats-btn:active {
+            background: #EFF3FC;
+            transform: scale(0.97);
+        }
+        .footer-hint {
+            margin: 16px 24px 24px;
+            text-align: center;
+            font-size: 0.65rem;
+            color: #95ADCC;
+            border-top: 1px solid #EFF3F8;
+            padding-top: 16px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        /* 模态框样式 */
+        .modal, .result-modal, .mode-select-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal.active, .result-modal.active, .mode-select-modal.active {
+            display: flex;
+        }
+        .modal-content, .result-card, .mode-select-card {
+            background: #FFFFFF;
+            border-radius: 28px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalSlideUp 0.25s ease-out;
+        }
+        .result-card {
+            max-width: 360px;
+            text-align: center;
+            padding: 32px 24px;
+        }
+        .mode-select-card {
+            max-width: 340px;
+            text-align: center;
+            padding: 28px 24px;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid #EFF2F8;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1C3A5C;
+        }
+        .close-modal, .close-result-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: #8AA0BC;
+        }
+        .close-result-btn {
+            background: #1976D2;
+            font-size: 0.9rem;
+            padding: 10px 24px;
+            border-radius: 60px;
+            color: white;
+            margin-top: 28px;
+        }
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .stats-summary {
+            background: #F0F6FE;
+            border-radius: 20px;
+            padding: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        .stats-table th, .stats-table td {
+            padding: 12px 6px;
+            text-align: center;
+            border-bottom: 1px solid #EFF2F8;
+        }
+        .higlight-prob {
+            font-weight: bold;
+            color: #E67E22;
+        }
+        .result-number {
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #F9A825, #FB8C00);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .result-name {
+            font-size: 2rem;
+            font-weight: 600;
+            margin: 12px 0;
+        }
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 16px;
+        }
+        .mode-btn {
+            background: #F0F4FA;
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-weight: 600;
+            color: #1976D2;
+            cursor: pointer;
+        }
+        @media (max-width: 520px) {
+            .rolling-number { font-size: 4.5rem; }
+            .selected-name { font-size: 1.4rem; }
+            .result-number { font-size: 3.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <h1>🎲 幸运轮盘</h1>
+    </div>
+    <div class="mode-indicator">
+        <span class="mode-badge" id="modeName">加载中...</span>
+        <button class="switch-mode-btn" id="switchModeBtn">🔄 切换模式</button>
+    </div>
+    <div class="slot-machine">
+        <div class="display-window" id="rollWindow">
+            <div class="rolling-number" id="rollingNumber">1</div>
+        </div>
+        <div class="name-area">
+            <div class="name-label">🎯 当前同学</div>
+            <div class="selected-name" id="selectedName">—</div>
+        </div>
+    </div>
+    <div class="control-area">
+        <div class="status-badge">
+            <div class="status-led" id="statusLed"></div>
+            <div class="status-text" id="statusText">滚动中</div>
+        </div>
+        <button class="main-action-btn" id="toggleRollBtn">
+            <span>⏸️</span> 点击暂停
+        </button>
+        <button class="stats-btn" id="openStatsBtn">📊 查看统计</button>
+    </div>
+
+</div>
+
+<!-- 统计模态框 -->
+<div id="statsModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>📊 抽取统计</h2>
+            <div class="header-buttons">
+                <button class="stats-btn" id="exportStatsBtn">📎 导出CSV</button>
+                <button class="close-modal" id="closeModalBtn">&times;</button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div class="stats-summary" id="statsSummary">加载中...</div>
+            <div id="statsTableContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 荣耀弹窗 -->
+<div id="resultModal" class="result-modal">
+    <div class="result-card">
+        <div class="result-number" id="resultNumber">—</div>
+        <div class="result-name" id="resultName">—</div>
+        <div class="result-sub">🎉 幸运选中 🎉</div>
+        <button class="close-result-btn" id="closeResultBtn">继续抽取</button>
+    </div>
+</div>
+
+<!-- 模式选择 -->
+<div id="modeSelectModal" class="mode-select-modal">
+    <div class="mode-select-card">
+        <h2>🎲 选择抽取模式</h2>
+        <p>数据将重置，开始全新轮盘</p>
+        <div class="mode-buttons">
+            <button class="mode-btn" data-mode="repeat">🔄 完全随机（可重复）</button>
+            <button class="mode-btn" data-mode="unique">✨ 不重复模式（抽完为止）</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let rolling = true;
+
+    const rollingNumberEl = document.getElementById('rollingNumber');
+    const selectedNameEl = document.getElementById('selectedName');
+    const statusLed = document.getElementById('statusLed');
+    const statusTextEl = document.getElementById('statusText');
+    const toggleBtn = document.getElementById('toggleRollBtn');
+
+    window.updateDisplayNumber = function(number, name) {
+        rollingNumberEl.textContent = number;
+        selectedNameEl.textContent = name;
+        rollingNumberEl.classList.add('roll-effect');
+        setTimeout(() => rollingNumberEl.classList.remove('roll-effect'), 100);
+    };
+
+    window.updateRollingState = function(isRolling) {
+        rolling = isRolling;
+        if (isRolling) {
+            toggleBtn.innerHTML = '<span>⏸️</span> 点击暂停 <span>🎲</span>';
+            statusLed.classList.remove('paused');
+            statusLed.style.backgroundColor = '#2E7D32';
+            statusTextEl.textContent = '🌀 轮盘滚动中 · 随机跳动';
+        } else {
+            toggleBtn.innerHTML = '<span>▶️</span> 继续滚动 <span>🎲</span>';
+            statusLed.classList.add('paused');
+            statusLed.style.backgroundColor = '#E67E22';
+            statusTextEl.textContent = '⏸️ 已暂停';
+        }
+    };
+
+    window.showGlory = function(number, name) {
+        document.getElementById('resultNumber').textContent = number;
+        document.getElementById('resultName').textContent = name;
+        document.getElementById('resultModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    };
+
+    document.getElementById('toggleRollBtn').addEventListener('click', () => {
+        AndroidLottery.toggleRoll();
+    });
+    document.getElementById('rollWindow').addEventListener('click', () => {
+        AndroidLottery.toggleRoll();
+    });
+    document.getElementById('openStatsBtn').addEventListener('click', () => {
+        const statsJson = AndroidLottery.getStats();
+        const stats = JSON.parse(statsJson);
+        renderStatsModal(stats);
+        document.getElementById('statsModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+        document.getElementById('statsModal').classList.remove('active');
+        document.body.style.overflow = '';
+    });
+    document.getElementById('closeResultBtn').addEventListener('click', () => {
+        document.getElementById('resultModal').classList.remove('active');
+        document.body.style.overflow = '';
+    });
+    document.getElementById('resultModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('resultModal')) {
+            document.getElementById('resultModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    });
+
+    // 导出 CSV 按钮：调用原生分享接口
+    document.getElementById('exportStatsBtn').addEventListener('click', () => {
+        const statsJson = AndroidLottery.getStats();
+        const stats = JSON.parse(statsJson);
+        const csvString = buildCsvFromStats(stats);
+        if (csvString) {
+            AndroidLottery.shareStats(csvString);
+        }
+    });
+
+    // 根据统计对象生成 CSV 内容
+    function buildCsvFromStats(stats) {
+        if (stats.total === 0) {
+            alert("暂无数据可导出");
+            return null;
+        }
+        const rows = [["序号", "姓名", "抽取次数", "概率(%)"]];
+        for (let item of stats.data) {
+            rows.push([item.number, item.name, item.count, item.probability.toFixed(2)]);
+        }
+        return rows.map(row => row.join(",")).join("\n");
+    }
+
+    const switchModeBtn = document.getElementById('switchModeBtn');
+    const modeNameSpan = document.getElementById('modeName');
+    switchModeBtn.addEventListener('click', () => {
+        document.getElementById('modeSelectModal').style.display = 'flex';
+    });
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const mode = btn.getAttribute('data-mode');
+            AndroidLottery.resetMode(mode);
+            const newModeName = mode === 'repeat' ? '完全随机 (可重复)' : '不重复模式 (抽完为止)';
+            modeNameSpan.textContent = newModeName;
+            document.getElementById('modeSelectModal').style.display = 'none';
+        });
+    });
+
+    function initMode() {
+        const mode = AndroidLottery.getCurrentMode();
+        modeNameSpan.textContent = (mode === 'repeat') ? '完全随机 (可重复)' : '不重复模式 (抽完为止)';
+    }
+    initMode();
+
+    function renderStatsModal(stats) {
+        const total = stats.total;
+        const data = stats.data;
+        if (total === 0) {
+            document.getElementById('statsSummary').innerHTML = '📭 暂无抽取记录，暂停即可记录数据';
+            document.getElementById('statsTableContainer').innerHTML = '<div class="empty-stats" style="text-align:center;padding:24px;">✨ 点击「暂停」开始记录 ✨</div>';
+            return;
+        }
+        data.sort((a,b) => b.probability - a.probability || a.number - b.number);
+        let tableHtml = `<table class="stats-table"><thead><tr><th>排名</th><th>序号</th><th>姓名</th><th>次数</th><th>概率</th></tr></thead><tbody>`;
+        for (let i = 0; i < data.length; i++) {
+            const item = data[i];
+            const rank = i+1;
+            const probPercent = item.probability.toFixed(2) + '%';
+            const highlight = (item.probability === data[0].probability && data[0].probability > 0) ? 'higlight-prob' : '';
+            tableHtml += `<tr><td>${rank}</td><td>${item.number}</td><td>${item.name}</td><td>${item.count}</td><td class="${highlight}">${probPercent}</td></tr>`;
+        }
+        tableHtml += `</tbody></table>`;
+        document.getElementById('statsSummary').innerHTML = `📈 总抽取: <strong>${total}</strong> 次 &nbsp; 当前最高: <strong>${data[0].name}</strong> (${data[0].probability.toFixed(2)}%)`;
+        document.getElementById('statsTableContainer').innerHTML = tableHtml;
+    }
+</script>
+</body>
+</html>
